@@ -44,7 +44,7 @@ const HeroSection = () => {
 
       // Car moves from left to right across the viewport
       tl.to(car, {
-        x: () => window.innerWidth - car.offsetWidth - 20,
+        x: () => window.innerWidth,
         ease: "none",
         duration: 1,
       }, 0);
