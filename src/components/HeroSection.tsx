@@ -6,140 +6,128 @@ import carImage from "@/assets/car-top-view.png";
 gsap.registerPlugin(ScrollTrigger);
 
 const stats = [
-  { value: "58%", label: "Increase in pick up point use" },
-  { value: "23%", label: "Decreased in customer phone calls" },
-  { value: "27%", label: "Increase in pick up point use" },
-  { value: "40%", label: "Decreased in customer phone calls" },
+  { id: "box1", value: "58%", label: "Increase in pick up point use", position: "top-[5%] right-[30%]" },
+  { id: "box2", value: "23%", label: "Decreased in customer phone calls", position: "bottom-[5%] right-[35%]" },
+  { id: "box3", value: "27%", label: "Increase in pick up point use", position: "top-[5%] right-[10%]" },
+  { id: "box4", value: "40%", label: "Decreased in customer phone calls", position: "bottom-[5%] right-[12.5%]" },
 ];
 
 const headline = "WELCOME ITZFIZZ";
 
 const HeroSection = () => {
   const sectionRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
   const carRef = useRef<HTMLImageElement>(null);
-  const headlineRef = useRef<HTMLHeadingElement>(null);
-  const statsRef = useRef<HTMLDivElement>(null);
+  const trailRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const ctx = gsap.context(() => {
-      // Headline staggered reveal
-      const chars = headlineRef.current?.querySelectorAll(".char");
-      if (chars) {
-        gsap.fromTo(
-          chars,
-          { opacity: 0, y: 30 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.6,
-            stagger: 0.04,
-            ease: "power3.out",
-            delay: 0.3,
-          }
-        );
-      }
+      const track = trackRef.current;
+      const car = carRef.current;
+      const trail = trailRef.current;
+      if (!track || !car || !trail) return;
 
-      // Stats staggered reveal
-      const statEls = statsRef.current?.querySelectorAll(".stat-item");
-      if (statEls) {
-        gsap.fromTo(
-          statEls,
-          { opacity: 0, y: 40 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.7,
-            stagger: 0.15,
-            ease: "power2.out",
-            delay: 1,
-          }
-        );
-      }
+      const letters = track.querySelectorAll(".value-letter");
+      const boxes = track.querySelectorAll(".text-box");
 
-      // Scroll-based car animation
-      if (carRef.current && sectionRef.current) {
-        gsap.fromTo(
-          carRef.current,
-          { x: "-15%" },
-          {
-            x: "calc(100vw - 100%)",
-            ease: "none",
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: "top top",
-              end: "bottom top",
-              scrub: 1.5,
-              pin: true,
-              anticipatePin: 1,
-            },
-          }
-        );
-      }
+      // Main scroll-driven timeline
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: "top top",
+          end: "+=200%",
+          scrub: 1.5,
+          pin: track,
+          anticipatePin: 1,
+        },
+      });
+
+      // Car moves from left to right across the viewport
+      tl.to(car, {
+        x: () => window.innerWidth - car.offsetWidth - 20,
+        ease: "none",
+        duration: 1,
+      }, 0);
+
+      // Trail (green bar) grows behind the car
+      tl.to(trail, {
+        width: () => window.innerWidth,
+        ease: "none",
+        duration: 1,
+      }, 0);
+
+      // Letters fade in staggered during first half of scroll
+      letters.forEach((letter, i) => {
+        tl.to(letter, {
+          opacity: 1,
+          duration: 0.03,
+        }, i * 0.03);
+      });
+
+      // Stat boxes fade in during second half of scroll
+      boxes.forEach((box, i) => {
+        tl.to(box, {
+          opacity: 1,
+          duration: 0.15,
+        }, 0.4 + i * 0.1);
+      });
+
+      // Invalidate on resize so positions recalculate
+      ScrollTrigger.addEventListener("refreshInit", () => {
+        gsap.set(car, { x: 0 });
+        gsap.set(trail, { width: 75 });
+      });
     }, sectionRef);
 
     return () => ctx.revert();
   }, []);
 
   return (
-    <div ref={sectionRef} className="relative h-screen w-full overflow-hidden bg-background">
-      {/* Headline */}
-      <div className="flex flex-col items-center justify-center pt-[12vh]">
-        <h1
-          ref={headlineRef}
-          className="headline-spaced text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-foreground select-none"
-        >
-          {headline.split("").map((char, i) => (
-            <span key={i} className="char inline-block" style={{ opacity: 0 }}>
-              {char === " " ? "\u00A0" : char}
-            </span>
-          ))}
-        </h1>
-      </div>
-
-      {/* Stats */}
-      <div
-        ref={statsRef}
-        className="mx-auto mt-10 grid max-w-4xl grid-cols-2 gap-6 px-6 md:grid-cols-4 md:gap-8"
-      >
-        {stats.map((stat, i) => (
+    <div ref={sectionRef} className="relative w-full overflow-hidden bg-background">
+      {/* Track — this gets pinned */}
+      <div ref={trackRef} className="relative h-screen w-full overflow-hidden">
+        {/* Road */}
+        <div className="absolute left-0 w-full road-strip flex items-center" style={{ top: "40%", height: "200px" }}>
+          {/* Green trail */}
           <div
-            key={i}
-            className="stat-item flex flex-col items-center text-center"
-            style={{ opacity: 0 }}
-          >
-            <span className="stat-number text-3xl md:text-4xl lg:text-5xl">
-              {stat.value}
-            </span>
-            <span className="mt-2 text-sm text-muted-foreground leading-tight">
-              {stat.label}
-            </span>
-          </div>
-        ))}
-      </div>
-
-      {/* Road + Car */}
-      <div className="absolute bottom-[15%] left-0 w-full">
-        {/* Road strip */}
-        <div className="road-strip relative h-[160px] w-full flex items-center">
-          {/* Dashed center line */}
-          <div className="absolute top-1/2 left-0 w-full -translate-y-1/2 flex gap-4 px-4">
-            {Array.from({ length: 30 }).map((_, i) => (
-              <div
-                key={i}
-                className="h-[3px] w-12 flex-shrink-0 bg-road-line opacity-40"
-              />
-            ))}
-          </div>
+            ref={trailRef}
+            className="absolute left-0 top-0 h-full z-[1]"
+            style={{ width: 75, backgroundColor: "hsl(var(--accent))" }}
+          />
 
           {/* Car */}
           <img
             ref={carRef}
             src={carImage}
             alt="McLaren 720S top view"
-            className="relative z-10 h-[140px] w-auto"
-            style={{ transform: "translateX(-15%)" }}
+            className="relative z-10 h-[180px] w-auto"
           />
+
+          {/* Headline text on the road */}
+          <div className="value-add absolute top-[30%] left-0 w-full flex justify-center gap-1 z-[5] pointer-events-none">
+            {headline.split("").map((char, i) => (
+              <span
+                key={i}
+                className="value-letter text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold headline-spaced text-foreground select-none"
+                style={{ opacity: 0 }}
+              >
+                {char === " " ? "\u00A0\u00A0" : char}
+              </span>
+            ))}
+          </div>
         </div>
+
+        {/* Stat boxes — positioned absolutely around the track */}
+        {stats.map((stat) => (
+          <div
+            key={stat.id}
+            className={`text-box absolute ${stat.position} max-w-[200px] text-sm text-foreground`}
+            style={{ opacity: 0 }}
+          >
+            <span className="stat-number text-2xl md:text-3xl font-bold block">{stat.value}</span>
+            <span className="text-muted-foreground leading-tight">{stat.label}</span>
+          </div>
+        ))}
       </div>
     </div>
   );
